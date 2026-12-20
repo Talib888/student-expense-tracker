@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm            # caches node_modules downloads (AI optimisation)
+          cache: npm
       - run: npm ci
       - run: npm run lint
 
@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node: [18, 20]          # runs in parallel (AI optimisation)
+        node: [18, 20]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -53,14 +53,13 @@ jobs:
           path: dist/
 
   deploy:
-    name: Deploy to Render
+    name: Deploy (Vercel) and verify
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - name: Trigger Render deploy hook
-        env:
-          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+      - name: Check that the live Vercel site responds
         run: |
-          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then echo "Secret RENDER_DEPLOY_HOOK_URL is missing"; exit 1; fi
-          curl --fail -X POST "$RENDER_DEPLOY_HOOK_URL"
+          echo "Vercel deploys from GitHub on every push to main."
+          curl --fail --silent --show-error --retry 5 --retry-delay 15 --retry-all-errors https://student-expense-tracker-bay-mu.vercel.app/ > /dev/null
+          echo "Live site OK"
