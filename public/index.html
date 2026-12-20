@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Expense Tracker</title>
+<style>
+  body{font-family:Arial,sans-serif;max-width:640px;margin:30px auto;padding:0 16px;background:#f4f6f8;color:#1b2a41}
+  h1{margin-bottom:4px} .card{background:#fff;padding:16px;border-radius:10px;margin:14px 0;box-shadow:0 1px 4px #0002}
+  input,select,button{padding:10px;margin:4px 4px 4px 0;font-size:15px}
+  button{background:#0b7a75;color:#fff;border:0;border-radius:6px;cursor:pointer}
+  li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee}
+  #error{color:#b00020}
+</style>
+</head>
+<body>
+<h1>Student Expense Tracker</h1>
+<p>Add your daily expenses and see the total.</p>
+<div class="card">
+  <input id="title" placeholder="Title (e.g. Lunch)">
+  <input id="amount" type="number" min="0" step="0.01" placeholder="Amount">
+  <select id="category"></select>
+  <button id="add">Add</button>
+  <p id="error"></p>
+</div>
+<div class="card"><h3>Total: <span id="total">Rs. 0.00</span></h3><ul id="list"></ul></div>
+<script>
+async function load() {
+  const res = await fetch('/api/expenses');
+  const data = await res.json();
+  const select = document.getElementById('category');
+  if (!select.options.length) {
+    data.categories.forEach(c => select.add(new Option(c, c)));
+  }
+  document.getElementById('total').textContent = 'Rs. ' + data.total.toFixed(2);
+  const list = document.getElementById('list');
+  list.innerHTML = '';
+  data.expenses.forEach(e => {
+    const li = document.createElement('li');
+    li.textContent = e.title + ' (' + e.category + ') - Rs. ' + e.amount.toFixed(2) + ' ';
+    const del = document.createElement('button');
+    del.textContent = 'Delete';
+    del.onclick = async () => { await fetch('/api/expenses/' + e.id, { method: 'DELETE' }); load(); };
+    li.appendChild(del);
+    list.appendChild(li);
+  });
+}
+document.getElementById('add').onclick = async () => {
+  const body = {
+    title: document.getElementById('title').value,
+    amount: parseFloat(document.getElementById('amount').value),
+    category: document.getElementById('category').value,
+  };
+  const res = await fetch('/api/expenses', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  document.getElementById('error').textContent = res.ok ? '' : (await res.json()).error;
+  if (res.ok) { document.getElementById('title').value = ''; document.getElementById('amount').value = ''; }
+  load();
+};
+load();
+</script>
+</body>
+</html>
