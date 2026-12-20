@@ -1,1 +1,1 @@
-https://YOUR-APP-NAME.onrender.com
+https://student-expense-tracker-bay-mu.vercel.app/
